@@ -52,9 +52,15 @@ test('renders full and compact language selectors with locale codes', () => {
 })
 
 test('renders every shortcut key in its own kbd block with the command icon', () => {
-  const markup = renderToStaticMarkup(<ShortcutKbd shortcut={Shortcut.MessageSearch} />)
-  expect(markup.match(/<kbd/g)).toHaveLength(3)
-  expect(markup).toContain('lucide-command')
-  expect(markup).toContain('Shift')
-  expect(markup).toContain('F')
+  const original = navigator.platform
+  try {
+    Object.defineProperty(navigator, 'platform', { configurable: true, value: 'MacIntel' })
+    const markup = renderToStaticMarkup(<ShortcutKbd shortcut={Shortcut.MessageSearch} />)
+    expect(markup.match(/<kbd/g)).toHaveLength(3)
+    expect(markup).toContain('lucide-command')
+    expect(markup).toContain('Shift')
+    expect(markup).toContain('F')
+  } finally {
+    Object.defineProperty(navigator, 'platform', { configurable: true, value: original })
+  }
 })
