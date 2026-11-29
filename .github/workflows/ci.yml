@@ -19,6 +19,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v7
@@ -31,11 +32,12 @@ jobs:
       - run: bun run check
       - run: bun run build
       - name: Install Playwright browsers
-        working-directory: packages/test
-        run: bunx playwright install --with-deps chromium firefox webkit
-      - run: bun packages/test/scripts/run-compatibility.ts --browser-only
+        run: bun packages/test/node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
+      - name: Run browser compatibility
+        timeout-minutes: 15
+        run: bun packages/test/scripts/run-compatibility.ts --browser-only
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
           name: browser-failures
           path: packages/test/test-results

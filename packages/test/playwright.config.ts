@@ -5,6 +5,7 @@ export default defineConfig({
   testMatch: '**/*.playwright.ts',
   fullyParallel: false,
   workers: 1,
+  expect: { timeout: process.env.CI ? 10_000 : 5_000 },
   use: {
     baseURL: process.env.BOT_APPERCOT_TEST_ENDPOINT,
     headless: true,

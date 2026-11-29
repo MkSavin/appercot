@@ -95,13 +95,15 @@ export const startServer = ({
       let response: Response | undefined
       try {
         response = stateOperation
-          ? await barrier.run((signal) =>
-              route(
-                pathname === '/api/ws' || pathname === '/api/bot/ws'
-                  ? request
-                  : new Request(request, { signal }),
-                server,
-              ),
+          ? await barrier.run(
+              (signal) =>
+                route(
+                  pathname === '/api/ws' || pathname === '/api/bot/ws'
+                    ? request
+                    : new Request(request, { signal }),
+                  server,
+                ),
+              pathname,
             )
           : await route(request, server)
       } catch (error) {

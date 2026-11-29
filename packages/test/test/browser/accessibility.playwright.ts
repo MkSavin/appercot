@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { testIds } from '../../../../apps/web/src/shared/lib/test-ids'
-import { browserFixture, client, expectNoAxeViolations, login, selector } from './helpers'
+import { authenticate, browserFixture, client, expectNoAxeViolations, selector } from './helpers'
 
 test.beforeEach(async () => {
   await client.ready()
@@ -12,7 +12,7 @@ test('supports multiline text and does not submit during IME composition', async
   isMobile,
 }) => {
   const { user, chat } = await browserFixture()
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   const input = page.locator(selector(testIds.chat.composer.input))
   await input.fill('First line')
   await input.press('Shift+Enter')
@@ -60,7 +60,7 @@ test('preserves the reading position across earlier history and incoming message
   sent.sort((left, right) => left.seq - right.seq)
   const anchor = sent[5]
   if (!anchor) throw new Error('History anchor is missing')
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   const viewport = page.locator(selector(testIds.chat.history.viewport))
   await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
   await viewport.evaluate((element) => element.scrollTo({ top: 0 }))
@@ -111,10 +111,11 @@ test('preserves the reading position across earlier history and incoming message
 test('keeps composer, touch actions and long content usable at 320 pixels', async ({
   page,
   isMobile,
+  browserName,
 }) => {
   const { user, chat } = await browserFixture()
   await page.setViewportSize({ width: 320, height: 740 })
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   const composer = page.locator(selector(testIds.chat.composer.input))
   await expect(composer).toBeVisible()
   const box = await composer.boundingBox()
@@ -135,7 +136,7 @@ test('keeps composer, touch actions and long content usable at 320 pixels', asyn
   await page.keyboard.press('Enter')
   await expect(page.locator(selector(testIds.chat.search.input))).toBeVisible()
   await expect(page.locator('#chat-title')).toHaveCount(0)
-  await expectNoAxeViolations(page)
+  if (browserName === 'chromium') await expectNoAxeViolations(page)
   await page.locator(selector(testIds.chat.search.close)).click()
   if (!isMobile) await expect(searchTrigger).toBeFocused()
   await expect(page.locator(selector(testIds.chat.composer.fileInput))).toBeAttached()

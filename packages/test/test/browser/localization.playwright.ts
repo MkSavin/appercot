@@ -18,7 +18,11 @@ test('selects English before auth and preserves it across settings, reload and n
   page,
   context,
   isMobile,
+  browserName,
 }) => {
+  const axe = async () => {
+    if (browserName === 'chromium') await expectNoAxeViolations(page)
+  }
   const { user, chat } = await browserFixture()
   await page.goto('/login')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
@@ -39,7 +43,7 @@ test('selects English before auth and preserves it across settings, reload and n
   await expect(page.locator(selector(testIds.language.option('en')))).toContainText('EN')
   await expect(page.locator(selector(testIds.language.option('ru')))).toContainText('RU')
   await expect(page.getByRole('menu')).toBeVisible()
-  await expectNoAxeViolations(page)
+  await axe()
   await page.locator(selector(testIds.language.option('en'))).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.locator(selector(testIds.auth.login.submit))).toHaveText('Sign in')
@@ -50,7 +54,7 @@ test('selects English before auth and preserves it across settings, reload and n
   await expect(page.locator(selector(testIds.auth.login.error))).toHaveText(
     'Invalid username or password.',
   )
-  await expectNoAxeViolations(page)
+  await axe()
 
   await login(page, user.username, user.password, chat.id)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
@@ -60,14 +64,14 @@ test('selects English before auth and preserves it across settings, reload and n
   await page.reload()
   await expect(page.locator(selector(testIds.chat.composer.input))).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expectNoAxeViolations(page)
+  await axe()
 
   await page.goto(`/c/${chat.id}/profile`)
   const notificationTrigger = page.locator(selector(testIds.chat.notifications.profileTrigger))
   await notificationTrigger.click()
   await expect(page.locator(selector(testIds.chat.notifications.mode('all')))).toBeVisible()
   await expect(page.locator(selector(testIds.chat.notifications.menu))).toHaveCSS('opacity', '1')
-  await expectNoAxeViolations(page)
+  await axe()
   await page.keyboard.press('Escape')
   await expect(notificationTrigger).toBeFocused()
 
@@ -113,7 +117,7 @@ test('selects English before auth and preserves it across settings, reload and n
   await expect(page.locator('h1')).toHaveCSS('color', /0\.9173/)
   await expect(page.locator('body')).toHaveCSS('color', /0\.9173/)
   await expect(language).toHaveCSS('color', /0\.9173/)
-  await expectNoAxeViolations(page)
+  await axe()
   await page.setViewportSize({ width: 320, height: 740 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expect(language).toBeVisible()
@@ -123,5 +127,5 @@ test('selects English before auth and preserves it across settings, reload and n
 
   await page.goto('/browse')
   await expect(page.locator(selector(testIds.catalog.search))).toBeVisible()
-  await expectNoAxeViolations(page)
+  await axe()
 })

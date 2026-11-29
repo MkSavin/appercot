@@ -32,6 +32,10 @@ for (const viewport of [
     browserName,
     isMobile,
   }) => {
+    test.skip(
+      (viewport.name === 'mobile') !== isMobile,
+      'Onboarding runs in the viewport of its browser project',
+    )
     test.setTimeout(60_000)
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
     if (viewport.name === 'desktop' && browserName === 'chromium') {
@@ -211,7 +215,11 @@ for (const viewport of [
         'First conversation started',
       )
     } finally {
-      botProcess.kill('SIGTERM')
+      await new Promise<void>((resolve) => {
+        if (botProcess.exitCode !== null || botProcess.signalCode !== null) return resolve()
+        botProcess.once('exit', () => resolve())
+        botProcess.kill('SIGTERM')
+      })
     }
   })
 }

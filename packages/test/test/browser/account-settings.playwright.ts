@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { testIds } from '../../../../apps/web/src/shared/lib/test-ids'
-import { browserFixture, client, login, selector } from './helpers'
+import { authenticate, browserFixture, client, selector } from './helpers'
 
 test.beforeEach(async () => {
   await client.ready()
@@ -15,8 +15,8 @@ test('ends every other session and separates logout from account deletion', asyn
   const otherContext = await browser.newContext()
   const otherPage = await otherContext.newPage()
   try {
-    await login(page, user.username, user.password)
-    await login(otherPage, user.username, user.password)
+    await authenticate(page, user.username, user.password)
+    await authenticate(otherPage, user.username, user.password)
     await page.goto('/settings/account')
     const currentId = await page.evaluate(async () => {
       const result = await fetch('/graphql', {

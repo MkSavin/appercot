@@ -1,16 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { testIds } from '../../../../apps/web/src/shared/lib/test-ids'
-import { AppercotTestClient } from '../../src/index'
+import { authenticate, client, selector } from './helpers'
 
-const endpoint = process.env.BOT_APPERCOT_TEST_ENDPOINT
-const token = process.env.BOT_APPERCOT_TEST_TOKEN
 const adminPassword = process.env.ADMIN_PASSWORD
-if (!endpoint || !token || !adminPassword)
-  throw new Error(
-    'BOT_APPERCOT_TEST_ENDPOINT, BOT_APPERCOT_TEST_TOKEN and ADMIN_PASSWORD are required',
-  )
-const client = new AppercotTestClient({ endpoint, token })
-const selector = (id: string) => `[data-test-id="${id}"]`
+if (!adminPassword) throw new Error('ADMIN_PASSWORD is required')
 
 test.beforeEach(async () => {
   await client.ready()
@@ -18,11 +11,7 @@ test.beforeEach(async () => {
 })
 
 test('manages connection, token and lifecycle from bot settings', async ({ page }) => {
-  await page.goto('/login')
-  await page.locator(selector(testIds.auth.login.username)).fill('admin')
-  await page.locator(selector(testIds.auth.login.password)).fill(adminPassword)
-  await page.locator(selector(testIds.auth.login.submit)).click()
-  await expect(page.locator(selector(testIds.navigation.settings))).toBeVisible()
+  await authenticate(page, 'admin', adminPassword)
   const bot = await page.evaluate(async () => {
     const result = await fetch('/graphql', {
       method: 'POST',

@@ -1,21 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { testIds } from '../../../../apps/web/src/shared/lib/test-ids'
-import { AppercotTestClient } from '../../src/index'
-
-const endpoint = process.env.BOT_APPERCOT_TEST_ENDPOINT
-const token = process.env.BOT_APPERCOT_TEST_TOKEN
-if (!endpoint || !token)
-  throw new Error('BOT_APPERCOT_TEST_ENDPOINT and BOT_APPERCOT_TEST_TOKEN are required')
-const client = new AppercotTestClient({ endpoint, token })
-const selector = (id: string) => `[data-test-id="${id}"]`
-
-const login = async (page: Page, username: string, password: string) => {
-  await page.goto('/login')
-  await page.locator(selector(testIds.auth.login.username)).fill(username)
-  await page.locator(selector(testIds.auth.login.password)).fill(password)
-  await page.locator(selector(testIds.auth.login.submit)).click()
-  await expect(page.locator(selector(testIds.navigation.catalog))).toBeVisible()
-}
+import { authenticate, client, selector } from './helpers'
 
 const botChatCount = async (page: Page, botId: string) =>
   page.evaluate(async (id) => {
@@ -49,7 +34,7 @@ test('opens details without adding, preserves filters and starts one chat after 
     description: 'Full catalog description',
     tags: ['discovery', 'testing'],
   })
-  await login(page, user.username, user.password)
+  await authenticate(page, user.username, user.password)
   await page.goto('/browse')
   await page.locator(selector(testIds.catalog.search)).fill('Catalog Details')
   await page.locator(selector(testIds.catalog.tag('discovery'))).click()
@@ -93,7 +78,7 @@ test('supports mobile deep links, existing chats and unavailable bots', async ({
   const chat = manifest.chats[0]
   if (!user || !chat) throw new Error('Playwright config requires one user and one chat')
   await page.setViewportSize({ width: 390, height: 844 })
-  await login(page, user.username, user.password)
+  await authenticate(page, user.username, user.password)
   await page.goto(`/browse/${chat.botId}`)
   const start = page.locator(selector(testIds.catalog.details.start))
   await expect(start).toHaveText('Открыть чат')

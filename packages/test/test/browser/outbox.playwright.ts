@@ -1,13 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { testIds } from '../../../../apps/web/src/shared/lib/test-ids'
-import { AppercotTestClient } from '../../src/index'
-
-const endpoint = process.env.BOT_APPERCOT_TEST_ENDPOINT
-const token = process.env.BOT_APPERCOT_TEST_TOKEN
-if (!endpoint || !token)
-  throw new Error('BOT_APPERCOT_TEST_ENDPOINT and BOT_APPERCOT_TEST_TOKEN are required')
-const client = new AppercotTestClient({ endpoint, token })
-const selector = (id: string) => `[data-test-id="${id}"]`
+import { authenticate, client, selector } from './helpers'
 
 const fixture = async () => {
   const manifest = await client.fixtures()
@@ -15,15 +8,6 @@ const fixture = async () => {
   const chat = manifest.chats[0]
   if (!user || !chat) throw new Error('Playwright config requires one user and one chat')
   return { user, chat }
-}
-
-const login = async (page: Page, username: string, password: string, chatId: string) => {
-  await page.goto('/login')
-  await page.locator(selector(testIds.auth.login.username)).fill(username)
-  await page.locator(selector(testIds.auth.login.password)).fill(password)
-  await page.locator(selector(testIds.auth.login.submit)).click()
-  await page.locator(selector(testIds.chats.item(chatId))).click()
-  await expect(page.locator(selector(testIds.chat.composer.input))).toBeVisible()
 }
 
 const messageWithText = (page: Page, text: string) =>
@@ -68,7 +52,7 @@ test('restores a draft and retries an offline message after reload exactly once'
   browserName,
 }) => {
   const { user, chat } = await fixture()
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
 
   await page.locator(selector(testIds.chat.composer.input)).fill('Draft survives reload')
   await page.waitForTimeout(350)
@@ -98,7 +82,7 @@ test('uses the same client id when the response is lost after the server commit'
   browserName,
 }) => {
   const { user, chat } = await fixture()
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   await failSend(page, true, browserName)
   await page.locator(selector(testIds.chat.composer.input)).fill('Committed without response')
   await page.locator(selector(testIds.chat.composer.send)).click()
@@ -115,7 +99,7 @@ test('uses the same client id when the response is lost after the server commit'
 
 test('serializes sends from two tabs without duplicates', async ({ page, context }) => {
   const { user, chat } = await fixture()
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   const second = await context.newPage()
   await second.goto(`/c/${chat.id}`)
   await expect(second.locator(selector(testIds.chat.composer.input))).toBeVisible()
@@ -147,7 +131,7 @@ test('falls back to in-memory sending when IndexedDB is denied', async ({ page }
       },
     })
   })
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   await page.locator(selector(testIds.chat.composer.input)).fill('Memory fallback')
   await page.locator(selector(testIds.chat.composer.send)).click()
 

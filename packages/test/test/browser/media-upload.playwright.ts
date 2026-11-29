@@ -2,14 +2,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type Page, test } from '@playwright/test'
 import { testIds } from '../../../../apps/web/src/shared/lib/test-ids'
-import { AppercotTestClient } from '../../src/index'
+import { authenticate, client, selector } from './helpers'
 
-const endpoint = process.env.BOT_APPERCOT_TEST_ENDPOINT
-const token = process.env.BOT_APPERCOT_TEST_TOKEN
-if (!endpoint || !token)
-  throw new Error('BOT_APPERCOT_TEST_ENDPOINT and BOT_APPERCOT_TEST_TOKEN are required')
-const client = new AppercotTestClient({ endpoint, token })
-const selector = (id: string) => `[data-test-id="${id}"]`
 const fixtureDirectory = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 const fixturePath = (name: string) => resolve(fixtureDirectory, name)
 
@@ -19,15 +13,6 @@ const fixture = async () => {
   const chat = manifest.chats[0]
   if (!user || !chat) throw new Error('Playwright config requires one user and one chat')
   return { user, chat }
-}
-
-const login = async (page: Page, username: string, password: string, chatId: string) => {
-  await page.goto('/login')
-  await page.locator(selector(testIds.auth.login.username)).fill(username)
-  await page.locator(selector(testIds.auth.login.password)).fill(password)
-  await page.locator(selector(testIds.auth.login.submit)).click()
-  await page.locator(selector(testIds.chats.item(chatId))).click()
-  await expect(page.locator(selector(testIds.chat.composer.input))).toBeVisible()
 }
 
 const attachmentRows = (page: Page) => page.locator('[data-test-id^="chat.attachment.item."]')
@@ -84,7 +69,7 @@ test('sends multiple mobile picker files with caption through the durable outbox
       revoke(url)
     }
   })
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   await page
     .locator(selector(testIds.chat.composer.fileInput))
     .setInputFiles([fixturePath('one.png'), fixturePath('two.png'), fixturePath('notes.txt')])
@@ -141,7 +126,7 @@ test('keeps a slow upload across navigation and supports keyboard cancel and ret
   isMobile,
 }) => {
   const { user, chat } = await fixture()
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   await page
     .locator(selector(testIds.chat.composer.fileInput))
     .setInputFiles(fixturePath('one.png'))
@@ -186,7 +171,7 @@ test('keeps a slow upload across navigation and supports keyboard cancel and ret
 
 test('uses the same queue for paste and drop without breaking text paste', async ({ page }) => {
   const { user, chat } = await fixture()
-  await login(page, user.username, user.password, chat.id)
+  await authenticate(page, user.username, user.password, chat.id)
   const input = selector(testIds.chat.composer.input)
   await page.evaluate((inputSelector) => {
     const transfer = new DataTransfer()

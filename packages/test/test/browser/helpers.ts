@@ -31,6 +31,30 @@ export const login = async (page: Page, username: string, password: string, chat
   }
 }
 
+export const authenticate = async (
+  page: Page,
+  username: string,
+  password: string,
+  chatId?: string,
+) => {
+  const response = await page.request.post(`${endpoint}/graphql`, {
+    data: {
+      query:
+        'mutation TestLogin($username: String!, $password: String!) { login(username: $username, password: $password) { user { id } } }',
+      variables: { username, password },
+    },
+  })
+  const payload = (await response.json()) as { errors?: unknown[] }
+  if (!response.ok() || payload.errors?.length)
+    throw new Error(`Authentication failed with HTTP ${response.status()}`)
+  await page.goto(endpoint)
+  await expect(page.locator(selector(testIds.navigation.chats))).toBeVisible()
+  if (chatId) {
+    await page.locator(selector(testIds.chats.item(chatId))).click()
+    await expect(page.locator(selector(testIds.chat.composer.input))).toBeVisible()
+  }
+}
+
 export const selectLanguage = async (page: Page, trigger: string, locale: 'ru' | 'en') => {
   await page.bringToFront()
   await page.locator(selector(trigger)).press('Enter')
@@ -48,12 +72,12 @@ export const expectNoAxeViolations = async (page: Page) => {
       contentType: 'application/json',
     })
   }
-  expect(
-    results.violations.map((violation) => ({
-      id: violation.id,
-      impact: violation.impact,
-      targets: violation.nodes.map((node) => node.target),
-      details: violation.nodes.map((node) => node.failureSummary),
-    })),
-  ).toEqual([])
+  const violations = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    targets: violation.nodes.map((node) => node.target),
+    details: violation.nodes.map((node) => node.failureSummary),
+  }))
+  if (violations.length) console.error(JSON.stringify(violations, null, 2))
+  expect(violations).toEqual([])
 }

@@ -3,10 +3,11 @@ import { TestFixtureError } from './errors'
 interface BarrierOptions {
   beforeDrain?: () => void | Promise<void>
   afterReset?: () => void | Promise<void>
+  drainTimeoutMs?: number
 }
 
 export class OperationBarrier {
-  private readonly active = new Set<AbortController>()
+  private readonly active = new Map<AbortController, string>()
   private readonly waiters = new Set<() => void>()
   private tail: Promise<void> = Promise.resolve()
   private pendingResets = 0
@@ -28,10 +29,13 @@ export class OperationBarrier {
     return this.paused
   }
 
-  async run<Result>(operation: (signal: AbortSignal) => Result | Promise<Result>): Promise<Result> {
+  async run<Result>(
+    operation: (signal: AbortSignal) => Result | Promise<Result>,
+    label = 'operation',
+  ): Promise<Result> {
     if (this.paused) throw this.resetError()
     const controller = new AbortController()
-    this.active.add(controller)
+    this.active.set(controller, label)
     try {
       return await operation(controller.signal)
     } finally {
@@ -46,14 +50,32 @@ export class OperationBarrier {
   runReset<Result>(operation: () => Result | Promise<Result>): Promise<Result> {
     this.paused = true
     this.pendingResets += 1
-    for (const controller of this.active) controller.abort()
+    for (const controller of this.active.keys()) controller.abort()
     const result = this.tail.then(async () => {
       try {
         try {
           await this.options.beforeDrain?.()
           for (const handler of this.beforeDrainHandlers) await handler()
           while (this.active.size) {
-            await new Promise<void>((resolve) => this.waiters.add(resolve))
+            let timeout: ReturnType<typeof setTimeout> | undefined
+            try {
+              await Promise.race([
+                new Promise<void>((resolve) => this.waiters.add(resolve)),
+                new Promise<never>((_, reject) => {
+                  timeout = setTimeout(() => {
+                    reject(
+                      new TestFixtureError(
+                        503,
+                        'TEST_RESET_DRAIN_TIMEOUT',
+                        `Test operations did not drain: ${[...this.active.values()].join(', ')}`,
+                      ),
+                    )
+                  }, this.options.drainTimeoutMs ?? 10_000)
+                }),
+              ])
+            } finally {
+              if (timeout) clearTimeout(timeout)
+            }
           }
           return await operation()
         } finally {

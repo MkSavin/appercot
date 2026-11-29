@@ -14,6 +14,7 @@ module.exports = {
   },
   transformIgnorePatterns: [],
   moduleNameMapper: {
+    '^(\\.{1,2}/.*)\\.js$': '$1',
     '^@appercot/chat$': '<rootDir>/../chat/src/index.ts',
     '^@appercot/protocol$': '<rootDir>/../protocol/src/index.ts',
   },

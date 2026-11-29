@@ -1,6 +1,6 @@
 # Browser testing
 
-The Playwright suite drives the built SPA through visible controls and the same fixture API used by SDK tests. Five named projects run serially against the resettable server: `desktop-chromium`, `desktop-firefox`, `desktop-webkit`, `mobile-chromium`, and `mobile-webkit`.
+The Playwright suite drives the built SPA through visible controls and the same fixture API used by SDK tests. Scenarios that do not test authentication establish the session through GraphQL and browser-context cookies; the form itself remains covered by `spa`, localization, onboarding, and sign-in return scenarios. Five named projects cover `desktop-chromium`, `desktop-firefox`, `desktop-webkit`, `mobile-chromium`, and `mobile-webkit`. Tests within a project remain serial because each scenario resets server state.
 
 ```bash
 export BOT_APPERCOT_TEST_ENDPOINT='http://127.0.0.1:12345'
@@ -12,7 +12,9 @@ bun run --filter '@appercot/test' test:browser
 bun run --filter '@appercot/test' test:browser -- --headed --project=desktop-webkit
 ```
 
-Use one project for quick iteration and the full matrix before release. Keep `workers: 1` while projects share an endpoint. CI runs the matrix after building the SPA and retains failure screenshots and axe reports. Full traces are disabled because Playwright network traces can contain login passwords and bot tokens; do not attach unsanitized traces.
+Use one project for quick iteration and the full matrix before release. Keep `workers: 1` while tests share an endpoint. The `run-compatibility.ts --browser-only` and `--with-browser` commands instead start an isolated CLI and SQLite database for every selected project, then run projects in parallel. They use up to three concurrent runners locally and two in CI; set `APPERCOT_TEST_CONCURRENCY` to override the limit. Each project writes results under `test-results/<project>` so failure screenshots and axe reports do not overwrite one another.
+
+CI runs the matrix after building the SPA, limits the browser step to 15 minutes, and retains failure artifacts on every outcome. Axe scans run in desktop and mobile Chromium; functional, keyboard, layout, and storage scenarios still run in every browser project. Full traces are disabled because Playwright network traces can contain login passwords and bot tokens; do not attach unsanitized traces.
 
 Network-interception scenarios block service workers because mobile WebKit can bypass page routes for controlled pages. The dedicated PWA scenario enables the service worker explicitly. Touch-only WebKit checks do not require programmatic button/list focus, which iOS may reject outside a keyboard interaction; desktop projects still assert focus restoration and search-target focus.
 
@@ -22,7 +24,7 @@ Network-interception scenarios block service workers because mobile WebKit can b
 - RU/EN selection works before and after authentication, survives reload, updates `html lang`, shows a globe and language codes in full/compact selectors, and is scanned at login, validation error, chat, notification menu, settings, dark theme, reduced motion, and catalog states. Geometry assertions cover auth logo/select alignment, password-control sizing, fixed rail width and pointer cursors.
 - Axe checks `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa` without global rule suppressions. Full violation details attach only on failure.
 - Keyboard and layout scenarios cover Shift+Enter, IME-safe Enter, dialog/menu focus, narrow 320 px layouts, coarse-pointer targets, long URLs, history position, and incoming messages near and away from the tail.
-- Onboarding runs a real SDK fixture on desktop and mobile viewports: concealed token reveal/copy, clipboard fallback, manual connection retry and live presence, equal create-form CTA sizes, focus restoration, checklist collapse and aggregate 3/3 progress, opening the chat, and a real `/start` reply.
+- Onboarding runs one real SDK fixture in each project's matching viewport: concealed token reveal/copy, clipboard fallback, manual connection retry and live presence, equal create-form CTA sizes, focus restoration, checklist collapse and aggregate 3/3 progress, opening the chat, and a real `/start` reply.
 - Bot-settings scenarios cover endpoint display, manual connection failure, token reset, stop/resume confirmation, username-gated permanent deletion and return to an updated bot list.
 - Account-settings scenarios use two independent browser sessions: the current session has no individual end action, End all revokes only the other session, and logout remains separate from the account danger zone.
 - Outbox scenarios exercise real IndexedDB and server history: draft reload, offline send followed by reconnect, a response lost after the server commit, two sending tabs, and denied-storage fallback. Final server counts prevent optimistic rows from hiding duplicates.

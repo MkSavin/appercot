@@ -10,7 +10,7 @@ From the repository root:
 bun run --filter '@appercot/test' test:compatibility
 ```
 
-The runner creates a temporary configuration, starts its own CLI process, passes the printed endpoint and control token to each runner, and removes the temporary directory during teardown. It does not reuse `BOT_APPERCOT_TEST_ENDPOINT` from your shell.
+The runner starts an independent CLI process, temporary configuration, and SQLite database for Bun, Vitest, and Jest, then runs all three concurrently. Each receives its own printed endpoint and control token, and every temporary directory is removed during teardown. It does not reuse `BOT_APPERCOT_TEST_ENDPOINT` from your shell. Vitest and Jest execute from the installed workspace packages without resolving or downloading another runner version. `APPERCOT_TEST_CONCURRENCY` overrides the runner limit; the default is three locally and two in CI. Server startup, runner execution, and shutdown have bounded timeouts so a failed reset cannot leave the compatibility command running indefinitely.
 
 The scenario covers a command, callback, chat reset, and SDK reconnect against real server state. The external CLI compatibility case is intentionally separate from ordinary `bun test` discovery.
 
