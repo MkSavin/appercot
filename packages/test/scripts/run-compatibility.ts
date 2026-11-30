@@ -15,10 +15,7 @@ const runnerTimeoutMs = 300_000
 type Command = string[]
 type Task = () => Promise<void>
 
-const readEndpoint = async (
-  stream: ReadableStream<Uint8Array>,
-  stderr: ReadableStream<Uint8Array>,
-) => {
+const readEndpoint = async (stream: ReadableStream<Uint8Array>) => {
   let timeout: ReturnType<typeof setTimeout> | undefined
   const read = async () => {
     const reader = stream.getReader()
@@ -29,8 +26,10 @@ const readEndpoint = async (
       text += new TextDecoder().decode(next.value)
     }
     reader.releaseLock()
-    if (!text) throw new Error(await new Response(stderr).text())
-    return (JSON.parse(text) as { endpoint: string }).endpoint
+    // The CLI keeps stdout open after the handshake. Drain subsequent server output.
+    void stream.pipeTo(new WritableStream()).catch(() => {})
+    if (!text) throw new Error('Test server exited before reporting its endpoint')
+    return (JSON.parse(text.split('\n', 1)[0] ?? '') as { endpoint: string }).endpoint
   }
   try {
     return await Promise.race([
@@ -123,10 +122,10 @@ const startTestServer = async (publicDir?: string) => {
         '--config',
         config,
       ],
-      { cwd: workspace, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe', env: cliEnvironment },
+      { cwd: workspace, stdin: 'pipe', stdout: 'pipe', stderr: 'inherit', env: cliEnvironment },
     )
     return {
-      endpoint: await readEndpoint(cli.stdout as ReadableStream, cli.stderr as ReadableStream),
+      endpoint: await readEndpoint(cli.stdout as ReadableStream),
       stop,
     }
   } catch (error) {
@@ -198,7 +197,7 @@ const browserTasks = (): Task[] => {
       runWithServer(
         project,
         [
-          process.execPath,
+          'node',
           'packages/test/node_modules/@playwright/test/cli.js',
           'test',
           '--config',

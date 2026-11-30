@@ -58,7 +58,7 @@ export const authenticate = async (
 export const selectLanguage = async (page: Page, trigger: string, locale: 'ru' | 'en') => {
   await page.bringToFront()
   await page.locator(selector(trigger)).press('Enter')
-  await page.locator(selector(testIds.language.option(locale))).click({ force: true })
+  await page.locator(selector(testIds.language.option(locale))).click()
   await expect(page.locator('html')).toHaveAttribute('lang', locale)
 }
 

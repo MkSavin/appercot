@@ -1,7 +1,12 @@
 import { Command } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { applePlatform, MetaKey, type ShortcutCombination } from '@/shared/lib/shortcuts'
+import {
+  applePlatform,
+  displayShortcut,
+  MetaKey,
+  type ShortcutCombination,
+} from '@/shared/lib/shortcuts'
 import { Kbd } from './kbd'
 
 export const ShortcutKbd = ({
@@ -14,7 +19,7 @@ export const ShortcutKbd = ({
       const command = part === MetaKey.Meta || (part === MetaKey.Mod && applePlatform())
       return (
         <Kbd key={part} className="min-w-5 gap-1 px-1">
-          {command ? <Command aria-hidden="true" className="size-2.5" /> : part}
+          {command ? <Command aria-hidden="true" className="size-2.5" /> : displayShortcut([part])}
         </Kbd>
       )
     })}

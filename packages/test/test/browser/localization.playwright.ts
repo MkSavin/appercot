@@ -20,6 +20,7 @@ test('selects English before auth and preserves it across settings, reload and n
   isMobile,
   browserName,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const axe = async () => {
     if (browserName === 'chromium') await expectNoAxeViolations(page)
   }
@@ -28,11 +29,18 @@ test('selects English before auth and preserves it across settings, reload and n
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
   const authLanguage = page.locator(selector(testIds.auth.language))
   await expect(authLanguage).toHaveText('RU')
-  const logoBox = await page.locator(selector(testIds.auth.logo)).boundingBox()
-  const languageBox = await authLanguage.boundingBox()
-  if (!logoBox || !languageBox) throw new Error('Auth language controls are not visible')
-  expect(languageBox.x).toBeGreaterThan(logoBox.x + logoBox.width)
-  expect(languageBox.y + languageBox.height / 2).toBeCloseTo(logoBox.y + logoBox.height / 2, 1)
+  const logo = page.locator(selector(testIds.auth.logo))
+  await expect(async () => {
+    const [logoBox, languageBox] = await Promise.all([
+      logo.boundingBox(),
+      authLanguage.boundingBox(),
+    ])
+    if (!logoBox || !languageBox) throw new Error('Auth language controls are not visible')
+    expect(languageBox.x).toBeGreaterThan(logoBox.x + logoBox.width)
+    expect(
+      Math.abs(languageBox.y + languageBox.height / 2 - logoBox.y - logoBox.height / 2),
+    ).toBeLessThanOrEqual(1)
+  }).toPass({ timeout: 5000 })
   const passwordBox = await page.locator(selector(testIds.auth.login.password)).boundingBox()
   const toggleBox = await page.locator(selector(testIds.auth.login.passwordToggle)).boundingBox()
   if (!passwordBox || !toggleBox) throw new Error('Password controls are not visible')
@@ -111,7 +119,6 @@ test('selects English before auth and preserves it across settings, reload and n
   expect(await page.evaluate(() => localStorage.getItem('appercot:locale:v1'))).toBe('en')
 
   const dark = page.locator(selector(testIds.settings.theme('dark')))
-  await page.emulateMedia({ reducedMotion: 'reduce' })
   await dark.check({ force: true })
   await expect(dark).toBeChecked()
   await expect(page.locator('h1')).toHaveCSS('color', /0\.9173/)

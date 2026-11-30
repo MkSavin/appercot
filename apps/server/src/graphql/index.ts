@@ -22,15 +22,15 @@ export const createGraphQLHandler = (
   callbacks: CallbackRegistry,
   push: PushService,
 ) => {
+  const yoga = createYoga<{ peer: string; responseCookies: string[] }>({
+    schema,
+    graphiql: env.NODE_ENV !== 'production',
+    context: ({ request, peer, responseCookies }) =>
+      createGraphQLContext(request, db, env, hub, callbacks, push, responseCookies, peer),
+  })
   return async (request: Request, peer = 'local') => {
     const responseCookies: string[] = []
-    const yoga = createYoga({
-      schema,
-      graphiql: env.NODE_ENV !== 'production',
-      context: () =>
-        createGraphQLContext(request, db, env, hub, callbacks, push, responseCookies, peer),
-    })
-    const response = await yoga.fetch(request)
+    const response = await yoga.fetch(request, { peer, responseCookies })
     for (const cookie of responseCookies) response.headers.append('set-cookie', cookie)
     return response
   }

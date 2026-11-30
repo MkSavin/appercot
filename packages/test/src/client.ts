@@ -156,10 +156,13 @@ export class AppercotTestClient {
     } catch (error) {
       if (error instanceof AppercotTestClientError) throw error
       if (timedOut) {
-        throw new AppercotTestClientError(`Control request timed out after ${this.timeoutMs}ms`, {
-          code: 'TEST_TIMEOUT',
-          cause: error,
-        })
+        throw new AppercotTestClientError(
+          `Control request ${init.method ?? 'GET'} ${path} timed out after ${this.timeoutMs}ms`,
+          {
+            code: 'TEST_TIMEOUT',
+            cause: error,
+          },
+        )
       }
       throw new AppercotTestClientError('Control request failed', {
         code: 'TEST_NETWORK_ERROR',

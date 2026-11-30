@@ -31,6 +31,7 @@ export const AdminBotsSection = ({
     return state.chats.some((chat) => managed.has(chat.bot.id) && chat.lastMessageAt !== null)
   })
   const [createOpen, setCreateOpen] = useState(false)
+  const createButton = useRef<HTMLButtonElement>(null)
   const returnFocusTo = useRef<HTMLElement | null>(null)
   const [selectedBotId, setSelectedBotId] = useState<string>()
   const [dismissed, setDismissed] = useState(() =>
@@ -55,10 +56,9 @@ export const AdminBotsSection = ({
     writeOnboardingDismissed(userId, value)
     setDismissed(value)
   }
-  const changeDialogOpen = (open: boolean) => {
-    if (open && document.activeElement instanceof HTMLElement)
-      returnFocusTo.current = document.activeElement
-    setCreateOpen(open)
+  const openCreateDialog = (trigger: HTMLButtonElement) => {
+    returnFocusTo.current = trigger
+    setCreateOpen(true)
   }
 
   return (
@@ -67,8 +67,9 @@ export const AdminBotsSection = ({
         <p className="text-sm text-muted-foreground">{t('admin:botsDescription')}</p>
         <Button
           {...testId(testIds.onboarding.create)}
+          ref={createButton}
           className="min-h-11"
-          onClick={() => changeDialogOpen(true)}
+          onClick={(event) => openCreateDialog(event.currentTarget)}
         >
           <Plus aria-hidden="true" />
           {t('admin:createBot')}
@@ -89,7 +90,7 @@ export const AdminBotsSection = ({
           created={bots.length > 0}
           connected={connected}
           chatted={chatted}
-          onCreate={() => changeDialogOpen(true)}
+          onCreate={openCreateDialog}
         />
       )}
       {bots.length ? (
@@ -143,7 +144,11 @@ export const AdminBotsSection = ({
       ) : null}
       <CreateBotDialog
         open={createOpen}
-        onOpenChange={changeDialogOpen}
+        onOpenChange={(open) => {
+          if (!open && !returnFocusTo.current?.isConnected)
+            returnFocusTo.current = createButton.current
+          setCreateOpen(open)
+        }}
         onCreated={(issued) => {
           setSelectedBotId(issued.bot.id)
           onToken(issued)

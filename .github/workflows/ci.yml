@@ -30,18 +30,14 @@ jobs:
           bun-version: 1.4.3
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run check
+      - name: Run SDK compatibility with Bun
+        run: bun packages/test/scripts/run-compatibility.ts --bun-only
       - run: bun run build
-      - name: Install Playwright browsers
-        run: bun packages/test/node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
-      - name: Run browser compatibility
-        timeout-minutes: 15
-        run: bun packages/test/scripts/run-compatibility.ts --browser-only
       - uses: actions/upload-artifact@v7
-        if: always()
         with:
-          name: browser-failures
-          path: packages/test/test-results
-          if-no-files-found: ignore
+          name: browser-spa
+          path: apps/web/dist
+          if-no-files-found: error
           overwrite: true
       - run: bun run build:sdk
       - run: bun run test:sdk-package
@@ -54,6 +50,44 @@ jobs:
             dist/npm/*.tgz
             dist/appercot-linux-x64.tar.gz
           if-no-files-found: error
+          overwrite: true
+
+  browser:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: desktop-chromium, browser: chromium }
+          - { project: mobile-chromium, browser: chromium }
+          - { project: desktop-firefox, browser: firefox }
+          - { project: desktop-webkit, browser: webkit }
+          - { project: mobile-webkit, browser: webkit }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: browser-spa
+          path: apps/web/dist
+      - name: Install Playwright browser
+        run: node packages/test/node_modules/@playwright/test/cli.js install --with-deps ${{ matrix.browser }}
+      - name: Run browser compatibility
+        run: bun packages/test/scripts/run-compatibility.ts --browser-only -- --project=${{ matrix.project }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-failures-${{ matrix.project }}
+          path: packages/test/test-results/${{ matrix.project }}
+          if-no-files-found: ignore
           overwrite: true
 
   image:

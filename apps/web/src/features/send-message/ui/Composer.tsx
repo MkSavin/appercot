@@ -142,18 +142,14 @@ export const Composer = ({ chatId, onOpenCommands }: ComposerProps) => {
                 variant="ghost"
                 className="shrink-0 text-muted-foreground"
                 disabled={submitting}
-                aria-label={`${t('chat:commandsTitle')} ${displayShortcut(Shortcut.CommandPalette)}`}
                 aria-haspopup="dialog"
                 aria-keyshortcuts={ariaShortcut(Shortcut.CommandPalette)}
                 title={`${t('chat:commandsTitle')} (${displayShortcut(Shortcut.CommandPalette)})`}
                 onClick={onOpenCommands}
               >
                 <Terminal aria-hidden="true" />
-                <ShortcutKbd
-                  aria-hidden="true"
-                  className="hidden sm:inline-flex"
-                  shortcut={Shortcut.CommandPalette}
-                />
+                <span className="sr-only">{t('chat:commandsTitle')}</span>
+                <ShortcutKbd className="hidden sm:inline-flex" shortcut={Shortcut.CommandPalette} />
               </Button>
             ) : null}
             <Button

@@ -60,7 +60,7 @@ export const FirstBotChecklist = ({
   created: boolean
   connected: boolean
   chatted: boolean
-  onCreate: () => void
+  onCreate: (trigger: HTMLButtonElement) => void
 }) => {
   const { t } = useTranslation('onboarding')
   const [collapsed, setCollapsed] = useState(false)
@@ -138,7 +138,7 @@ export const FirstBotChecklist = ({
               {...testId(testIds.onboarding.createFirst)}
               type="button"
               className="min-h-11 justify-self-start"
-              onClick={onCreate}
+              onClick={(event) => onCreate(event.currentTarget)}
             >
               <Plus aria-hidden="true" />
               {t('createFirst')}

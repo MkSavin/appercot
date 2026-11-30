@@ -44,7 +44,13 @@ test('persists profile mute, filters unread through navigation and expires witho
   await page.locator(selector(testIds.navigation.unread)).click()
   await expect(page).toHaveURL(/\?filter=unread$/)
   await expect(item).toBeVisible()
-  await item.click()
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.ok() && response.request().postData()?.includes('mutation MarkRead') === true,
+    ),
+    item.click(),
+  ])
   await expect(page.locator(selector(testIds.chat.composer.input))).toBeVisible()
   await page.goto('/')
   await page.locator(selector(testIds.navigation.unread)).click()

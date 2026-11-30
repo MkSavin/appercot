@@ -58,14 +58,19 @@ test('sends multiple mobile picker files with caption through the durable outbox
   await page.addInitScript(() => {
     const state = { created: 0, revoked: 0 }
     Object.defineProperty(window, '__uploadUrls', { value: state })
+    const previewUrls = new Set<string>()
     const create = URL.createObjectURL.bind(URL)
     const revoke = URL.revokeObjectURL.bind(URL)
     URL.createObjectURL = (blob) => {
-      state.created += 1
-      return create(blob)
+      const url = create(blob)
+      if (blob instanceof File) {
+        previewUrls.add(url)
+        state.created += 1
+      }
+      return url
     }
     URL.revokeObjectURL = (url) => {
-      state.revoked += 1
+      if (previewUrls.delete(url)) state.revoked += 1
       revoke(url)
     }
   })
@@ -204,11 +209,9 @@ test('uses the same queue for paste and drop without breaking text paste', async
           },
         ),
       )
-      document
-        .querySelector(inputSelector)
-        ?.dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-        )
+      const event = new Event('paste', { bubbles: true, cancelable: true })
+      Object.defineProperty(event, 'clipboardData', { value: transfer })
+      document.querySelector(inputSelector)?.dispatchEvent(event)
     },
     { inputSelector: input, png },
   )
